@@ -9,8 +9,8 @@ write_placeholder() {
   local tool="$2"
   cat >"$file" <<EOF
 # Auto-generated placeholder.
-# '$tool' is not available yet, so fish completion could not be generated.
-# Re-run bootstrap (or this script) after installing '$tool'.
+# '$tool' is not available, or its completion generation failed.
+# Re-run bootstrap (or this script) after installing/fixing '$tool'.
 EOF
 }
 
@@ -30,28 +30,30 @@ resolve_command() {
   return 1
 }
 
-if docker_bin="$(resolve_command docker)"; then
-  "$docker_bin" completion fish >"$COMPLETIONS_DIR/docker.fish"
-else
-  write_placeholder "$COMPLETIONS_DIR/docker.fish" "docker"
-fi
+# Resolves $tool and runs it with the given completion args, writing $file.
+# Falls back to a placeholder if the tool can't be resolved OR the command
+# fails (e.g. Docker Desktop leaves a `docker` shim on PATH in every WSL
+# distro even when that distro's integration is off, so it resolves fine but
+# errors out when run).
+generate_completion() {
+  local tool="$1" file="$2"
+  shift 2
+  local bin
+  if bin="$(resolve_command "$tool")" && "$bin" "$@" >"$file" 2>/dev/null; then
+    return 0
+  fi
+  write_placeholder "$file" "$tool"
+}
 
-if mise_bin="$(resolve_command mise)"; then
-  "$mise_bin" completion fish >"$COMPLETIONS_DIR/mise.fish"
-elif [ -x "$HOME/.local/bin/mise" ]; then
-  "$HOME/.local/bin/mise" completion fish >"$COMPLETIONS_DIR/mise.fish"
+generate_completion docker "$COMPLETIONS_DIR/docker.fish" completion fish
+
+if mise_bin="$(resolve_command mise)" && "$mise_bin" completion fish >"$COMPLETIONS_DIR/mise.fish" 2>/dev/null; then
+  :
+elif [ -x "$HOME/.local/bin/mise" ] && "$HOME/.local/bin/mise" completion fish >"$COMPLETIONS_DIR/mise.fish" 2>/dev/null; then
+  :
 else
   write_placeholder "$COMPLETIONS_DIR/mise.fish" "mise"
 fi
 
-if starship_bin="$(resolve_command starship)"; then
-  "$starship_bin" completions fish >"$COMPLETIONS_DIR/starship.fish"
-else
-  write_placeholder "$COMPLETIONS_DIR/starship.fish" "starship"
-fi
-
-if task_bin="$(resolve_command task)"; then
-  "$task_bin" --completion fish >"$COMPLETIONS_DIR/task.fish"
-else
-  write_placeholder "$COMPLETIONS_DIR/task.fish" "task"
-fi
+generate_completion starship "$COMPLETIONS_DIR/starship.fish" completions fish
+generate_completion task "$COMPLETIONS_DIR/task.fish" --completion fish
