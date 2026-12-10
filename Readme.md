@@ -5,13 +5,14 @@ Tool installs are pinned to major/minor version lines in `Justfile` for repeatab
 
 It detects where it runs and sets fish up accordingly:
 
-| Environment | How fish is started | `~/.profile` |
+| Environment | How fish is started | Where `~/.path_additions` (mise shims, krew) is sourced |
 |---|---|---|
-| WSL | `exec fish` at the end of `~/.bashrc` | gets `~/.path_additions` |
-| Desktop (GNOME) | new **Fish (dev-box)** terminal profile; login shell stays bash | untouched |
-| Headless (server/SSH) | `chsh` to fish | gets `~/.path_additions` |
+| WSL | `exec fish` at the end of `~/.bashrc` | `~/.profile` |
+| Desktop (GNOME) | new **Fish (dev-box)** terminal profile; login shell stays bash | `~/.bashrc` (interactive bash only) |
+| Headless (server/SSH) | `chsh` to fish | `~/.profile` |
 
-On a desktop, mise and its shims are only activated inside fish, so system apps keep using Ubuntu's own `python3`, `node`, etc.
+On a desktop, `~/.profile` is left alone because the graphical login reads it: system apps keep using Ubuntu's own `python3`, `node`, etc.
+Interactive bash (terminals, editors, AI coding agents) still gets the mise tools through `~/.bashrc`.
 Override detection with `DEVBOX_ENV=wsl|desktop|headless`.
 
 ## What Gets Installed
