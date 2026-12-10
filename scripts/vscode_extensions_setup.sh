@@ -1,5 +1,11 @@
-# Install VSCode (WSL already integrates)
-if [ -n "$VSCODE_IPC_HOOK_CLI" ]; then
+#!/usr/bin/env bash
+set -e
+
+source "$(dirname "$0")/../_bootstrap.sh"
+
+# WSL: extensions must be installed from a VS Code Remote session.
+# Desktop: VS Code runs natively, so `code` works directly.
+if [ -n "${VSCODE_IPC_HOOK_CLI:-}" ] || { [ "$DEVBOX_ENV" = desktop ] && command -v code >/dev/null 2>&1; }; then
     code --install-extension ms-azuretools.vscode-docker
     code --install-extension golang.go
     code --install-extension ms-python.python
@@ -9,5 +15,5 @@ if [ -n "$VSCODE_IPC_HOOK_CLI" ]; then
     code --install-extension amazonwebservices.aws-toolkit-vscode
     code --install-extension redhat.vscode-yaml
 else
-  echo "Skipping VS Code extension install: not in VS Code Remote session."
+  echo "Skipping VS Code extension install: not in a VS Code Remote session and no desktop 'code' found."
 fi

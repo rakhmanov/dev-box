@@ -1,7 +1,18 @@
-# Ubuntu 24.04 Dev Environment (WSL2-Friendly)
+# Ubuntu 24.04 / 26.04 Dev Environment (WSL2 and Desktop)
 
 This repo bootstraps a development environment with `just`, `fish`, and `mise`.
 Tool installs are pinned to major/minor version lines in `Justfile` for repeatable bootstraps.
+
+It detects where it runs and sets fish up accordingly:
+
+| Environment | How fish is started | `~/.profile` |
+|---|---|---|
+| WSL | `exec fish` at the end of `~/.bashrc` | gets `~/.path_additions` |
+| Desktop (GNOME) | new **Fish (dev-box)** terminal profile; login shell stays bash | untouched |
+| Headless (server/SSH) | `chsh` to fish | gets `~/.path_additions` |
+
+On a desktop, mise and its shims are only activated inside fish, so system apps keep using Ubuntu's own `python3`, `node`, etc.
+Override detection with `DEVBOX_ENV=wsl|desktop|headless`.
 
 ## What Gets Installed
 
@@ -32,6 +43,23 @@ just install_tools
 ```bash
 just apt_full_upgrade
 ```
+
+## Quick Start (Ubuntu Desktop)
+
+Same commands as above, run from a normal terminal:
+```bash
+sudo apt update && sudo apt install -y just
+just bootstrap "Full Name" "email@example.com"
+```
+
+Then open a fish tab from the terminal's new-tab menu (the arrow next to `+`) and pick **Fish (dev-box)**.
+Your default profile and login shell are not changed.
+
+- Make fish the default profile: `DEVBOX_DEFAULT_PROFILE=1 just terminal_profile`
+- Leaving out the name/email keeps your existing git identity.
+- VS Code extensions: `just vscode_extensions` (works without a Remote session on desktop).
+
+To undo: delete the profile in the terminal's Preferences, and remove `~/.config/fish` and `~/.config/mise` if you want the tools gone.
 
 ## WSL Provisioning (Windows Host)
 Use this section only if you want to create a fresh distro/profile.

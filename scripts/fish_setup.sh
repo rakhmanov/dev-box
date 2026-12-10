@@ -15,29 +15,33 @@ if ! grep -qFx "$FISH_BIN" /etc/shells; then
   echo "$FISH_BIN" | sudo tee -a /etc/shells >/dev/null
 fi
 
-# Detect WSL
-if grep -qi microsoft /proc/version; then
-  IS_WSL=true
-else
-  IS_WSL=false
-fi
-
-# Set fish as default shell
-if [ "$IS_WSL" = true ]; then
-  if ! grep -q "exec fish" ~/.bashrc; then
-    echo 'exec fish' >> ~/.bashrc
-  fi
-else
-  if [ "$(basename "$SHELL")" != "fish" ]; then
-    chsh -s "$FISH_BIN"
-  fi
-fi
+# Make fish the shell you land in, without breaking the host:
+#   wsl      - the distro is dedicated to dev work: bash execs fish
+#   headless - server/SSH box: fish becomes the login shell
+#   desktop  - login shell stays bash; a "Fish (dev-box)" terminal profile is
+#              added instead (scripts/terminal_profile_setup.sh)
+case "$DEVBOX_ENV" in
+  wsl)
+    if ! grep -q "exec fish" ~/.bashrc; then
+      echo 'exec fish' >> ~/.bashrc
+    fi
+    ;;
+  headless)
+    if [ "$(basename "$SHELL")" != "fish" ]; then
+      chsh -s "$FISH_BIN"
+    fi
+    ;;
+  desktop)
+    echo "Desktop session detected: leaving login shell as $(basename "$SHELL"); fish gets its own terminal profile."
+    ;;
+esac
 
 mkdir -p "$HOME/.config/fish"
 
+ALIASES_SRC="$DEVBOX_ROOT/scripts/static/.fish_aliases"
 ALIASES_FILE="$HOME/.config/fish/aliases.fish"
-if [ ! -f "$ALIASES_FILE" ] || ! grep -qF "$(head -n 1 ./scripts/static/.fish_aliases)" "$ALIASES_FILE"; then
-  cat ./scripts/static/.fish_aliases >> "$ALIASES_FILE"
+if [ ! -f "$ALIASES_FILE" ] || ! grep -qF "$(head -n 1 "$ALIASES_SRC")" "$ALIASES_FILE"; then
+  cat "$ALIASES_SRC" >> "$ALIASES_FILE"
 fi
 
 FISH_CONF_DIR="$HOME/.config/fish/conf.d"

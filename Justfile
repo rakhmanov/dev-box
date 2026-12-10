@@ -22,22 +22,29 @@ bootstrap name="" email="":
     ./scripts/starship_setup.sh
     ./scripts/fish_completions_setup.sh
     ./scripts/krew_setup.sh
+    ./scripts/terminal_profile_setup.sh
     echo "Completed"
 
+# libncurses-dev replaces libncurses5-dev/libncursesw5-dev (gone in 26.04, present in 24.04)
 apt_prepare:
     sudo apt update
     sudo apt install -y git curl wget unzip build-essential \
     fish fzf yq jq ripgrep fd-find \
     libssl-dev zlib1g-dev libbz2-dev libreadline-dev \
-    libsqlite3-dev llvm libncurses5-dev libncursesw5-dev \
-    xz-utils tk-dev libffi-dev liblzma-dev 
+    libsqlite3-dev llvm libncurses-dev \
+    xz-utils tk-dev libffi-dev liblzma-dev
 
 apt_full_upgrade:
     sudo apt update && sudo apt upgrade -y
 
+# Empty values leave the existing git identity alone
 set_git_config name email:
-    git config --global user.name "{{name}}"
-    git config --global user.email "{{email}}"
+    if [ -n "{{name}}" ]; then git config --global user.name "{{name}}"; fi
+    if [ -n "{{email}}" ]; then git config --global user.email "{{email}}"; fi
+
+# Add the "Fish (dev-box)" terminal profile (desktop only)
+terminal_profile:
+    ./scripts/terminal_profile_setup.sh
 
 install_tools:
     just install_and_set go {{go_version}}
@@ -51,7 +58,7 @@ install_tools:
     just install_and_set starship {{starship_version}}
     just install_and_set task {{task_version}}
 
-# Use after connecting to the WSL via VS Code
+# WSL: run from a VS Code Remote terminal. Desktop: run anywhere.
 vscode_extensions:
     ./scripts/vscode_extensions_setup.sh
 

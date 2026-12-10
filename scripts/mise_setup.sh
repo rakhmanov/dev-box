@@ -18,14 +18,18 @@ EOF
 )
 add_once_to_file "$MARKER" "$BLOCK"
 
-PROFILE_MARKER='PATH_ADDITIONS'
-PROFILE_BLOCK=$(cat <<'EOF'
+# On a desktop, ~/.profile is read by the graphical login, so mise shims
+# there would shadow system python/node for every app. Keep mise to fish.
+if [ "$DEVBOX_ENV" != "desktop" ]; then
+  PROFILE_MARKER='PATH_ADDITIONS'
+  PROFILE_BLOCK=$(cat <<'EOF'
 if [ -f "$HOME/.path_additions" ]; then
   . "$HOME/.path_additions"
 fi
 EOF
 )
-add_once_to_file "$PROFILE_MARKER" "$PROFILE_BLOCK" "$HOME/.profile"
+  add_once_to_file "$PROFILE_MARKER" "$PROFILE_BLOCK" "$HOME/.profile"
+fi
 
 FISH_CONF_DIR="$HOME/.config/fish/conf.d"
 mkdir -p "$FISH_CONF_DIR"
