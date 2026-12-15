@@ -9,6 +9,8 @@ awscli_version := "latest"
 terragrunt_version := "latest"
 starship_version := "1"
 task_version := "3"
+helm_version := "latest"
+kustomize_version := "latest"
 
 default:
     just bootstrap
@@ -57,10 +59,39 @@ install_tools:
     just install_and_set terragrunt {{terragrunt_version}}
     just install_and_set starship {{starship_version}}
     just install_and_set task {{task_version}}
+    just install_and_set helm {{helm_version}}
+    just install_and_set kustomize {{kustomize_version}}
 
 # WSL: run from a VS Code Remote terminal. Desktop: run anywhere.
 vscode_extensions:
     ./scripts/vscode_extensions_setup.sh
+
+# Ubuntu Desktop extras for a Windows migrant (desktop-only steps skip themselves elsewhere)
+desktop:
+    just desktop_apps
+    just desktop_tweaks
+    just windows_layout
+    just docker
+
+# Chrome, VS Code, VLC, codecs, Flatpak + Flathub, GNOME Camera, Tweaks, Extension Manager
+desktop_apps:
+    ./scripts/desktop_apps_setup.sh
+
+# Stop jumpy auto-brightness (ambient light sensor)
+desktop_tweaks:
+    ./scripts/desktop_tweaks_setup.sh
+
+# ArcMenu Start menu + Dash to Panel taskbar (replaces Ubuntu Dock)
+windows_layout:
+    ./scripts/windows_layout_setup.sh
+
+# Docker, Compose, Buildx + docker/render/video groups for GPU/NPU passthrough
+docker:
+    ./scripts/docker_setup.sh
+
+# Prove a container can see the AMD GPU via ROCm
+gpu_check:
+    ./scripts/gpu_check.sh
 
 # Internal functions
 @install_and_set app version:
