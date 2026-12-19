@@ -76,12 +76,12 @@ That runs each of these, which also work on their own:
 |---|---|
 | `just desktop_apps` | Chrome, VS Code (snap), VLC, codecs, Flatpak + Flathub, GNOME Camera, GNOME Tweaks, Extension Manager; lists firmware updates |
 | `just desktop_tweaks` | Turns off Automatic Screen Brightness (light sensor), which makes brightness jumpy |
-| `just windows_layout` | ArcMenu (Start menu, Windows 11 layout) + Dash to Panel (taskbar); disables Ubuntu Dock |
+| `just windows_layout` | ArcMenu (Start menu: all apps + pinned side by side, Windows 10 layout) + Dash to Panel (taskbar); disables Ubuntu Dock |
 | `just docker` | Docker, Compose, Buildx from Ubuntu packages; adds you to `docker`, `render`, `video` |
 | `just gpu_check` | Runs `rocminfo` in a container to confirm it sees the AMD GPU |
 
 Notes:
-- `windows_layout` installs from extensions.gnome.org through GNOME Shell: click **Install** in the dialog it shows. No re-login needed. `ARCMENU_LAYOUT=windows just windows_layout` gives the Windows 10 menu. Undo: disable both in Extension Manager, re-enable Ubuntu Dock.
+- `windows_layout` installs from extensions.gnome.org through GNOME Shell: click **Install** in the dialog it shows. No re-login needed. Pins Chrome, VS Code, Files, Terminal, Firefox and Settings (only those installed, and only while the pins are still ArcMenu's defaults, which point at app ids missing on 26.04). `ARCMENU_LAYOUT=11 just windows_layout` gives the Windows 11 menu, which hides the app list behind an "All apps" button. Undo: disable both in Extension Manager, re-enable Ubuntu Dock.
 - Log out and back in after `just docker` so the groups apply (docker without `sudo`). The `docker` group is root-equivalent.
 - Brightness still too coarse? `Shift` + brightness keys moves in small steps.
 - Touchpad scrolling is left on Ubuntu's default (natural), which already matches the Windows touchpad default. Don't "fix" it.
