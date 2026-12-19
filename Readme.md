@@ -62,6 +62,63 @@ Your default profile and login shell are not changed.
 
 To undo: delete the profile in the terminal's Preferences, and remove `~/.config/fish` and `~/.config/mise` if you want the tools gone.
 
+## Desktop Extras (Moving from Windows)
+
+Optional, run after `just bootstrap` on Ubuntu Desktop. Tested on Ubuntu 26.04 / GNOME 50 on an HP ZBook 8 G1a (Ryzen AI 9 HX PRO 375, Radeon 890M, XDNA 2 NPU).
+
+```bash
+just desktop
+```
+
+That runs each of these, which also work on their own:
+
+| Recipe | What it does |
+|---|---|
+| `just desktop_apps` | Chrome, VS Code (snap), VLC, codecs, Flatpak + Flathub, GNOME Camera, GNOME Tweaks, Extension Manager; lists firmware updates |
+| `just desktop_tweaks` | Turns off Automatic Screen Brightness (light sensor), which makes brightness jumpy |
+| `just windows_layout` | ArcMenu (Start menu: all apps + pinned side by side, Windows 10 layout) + Dash to Panel (taskbar); disables Ubuntu Dock |
+| `just docker` | Docker, Compose, Buildx from Ubuntu packages; adds you to `docker`, `render`, `video` |
+| `just gpu_check` | Runs `rocminfo` in a container to confirm it sees the AMD GPU |
+
+Notes:
+- `windows_layout` installs from extensions.gnome.org through GNOME Shell: click **Install** in the dialog it shows. No re-login needed. Pins Chrome, VS Code, Files, Terminal, Firefox and Settings (only those installed, and only while the pins are still ArcMenu's defaults, which point at app ids missing on 26.04). `ARCMENU_LAYOUT=11 just windows_layout` gives the Windows 11 menu, which hides the app list behind an "All apps" button. Undo: disable both in Extension Manager, re-enable Ubuntu Dock.
+- Log out and back in after `just docker` so the groups apply (docker without `sudo`). The `docker` group is root-equivalent.
+- Brightness still too coarse? `Shift` + brightness keys moves in small steps.
+- Touchpad scrolling is left on Ubuntu's default (natural), which already matches the Windows touchpad default. Don't "fix" it.
+- Firmware: `fwupdmgr update` applies BIOS/firmware updates listed by `desktop_apps`; no vendor Windows tool needed.
+
+### AMD GPU in Containers
+
+The in-kernel `amdgpu` driver is enough; no ROCm install on the host. Pass the devices and the host's group **IDs** (by name fails: the image has no `render` group, giving `Unable to find group render`):
+
+```bash
+docker run --device /dev/kfd --device /dev/dri \
+  --group-add $(getent group video | cut -d: -f3) \
+  --group-add $(getent group render | cut -d: -f3) \
+  --security-opt seccomp=unconfined <image>
+```
+
+Compose (replace the IDs with yours from `getent group video render`):
+```yaml
+    devices: ["/dev/kfd", "/dev/dri"]
+    group_add: ["44", "990"]
+    security_opt: ["seccomp=unconfined"]
+```
+
+- `/dev/kfd` is ROCm compute (PyTorch ROCm, Ollama `:rocm`, llama.cpp ROCm); `/dev/dri` alone is enough for Vulkan, OpenGL and video encode/decode.
+- The 890M is gfx1150. If an image says the GPU is unsupported, add `-e HSA_OVERRIDE_GFX_VERSION=11.0.0`.
+- For LLMs on these iGPUs, Vulkan builds (llama.cpp Vulkan) are often as fast and more reliable than ROCm.
+- The iGPU uses system RAM; raise the BIOS "UMA frame buffer" size for bigger models.
+
+### AMD NPU (Ryzen AI, XDNA 2)
+
+Not automated yet; state as of Dec 2026:
+- The kernel side already works on Ubuntu 26.04: `amdxdna` driver, `/dev/accel/accel0` (group `render`), firmware in `/lib/firmware/amdnpu`.
+- Userspace: `sudo apt install libxrt-npu2 libxrt-utils-npu` (XRT runtime, `xrt-smi`).
+- LLMs and Whisper on the NPU: [FastFlowLM](https://fastflowlm.com/docs/install_lin/), optionally behind [Lemonade](https://lemonade-server.ai/flm_npu_linux.html) (OpenAI-compatible server). XDNA 2 only (Ryzen AI 300+); XDNA 1 (7040/8040) is not supported on Linux.
+- PyTorch cannot target the NPU directly. Export to ONNX and run with ONNX Runtime + Vitis AI EP from [Ryzen AI Software](https://ryzenai.docs.amd.com/) (inference only). Train and develop on the GPU with ROCm instead.
+- Expect lower power but usually lower speed than the 890M for LLMs.
+
 ## WSL Provisioning (Windows Host)
 Use this section only if you want to create a fresh distro/profile.
 
